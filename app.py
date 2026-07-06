@@ -1,11 +1,12 @@
 # -*- coding: utf-8 -*-
-from flask import Flask, render_template, request, redirect, url_for, flash
+from flask import Flask, render_template, request, redirect, url_for, flash, session
 from apscheduler.schedulers.background import BackgroundScheduler
 import sqlite3
 import os
 import hashlib
 import re
 from datetime import datetime, timedelta
+from functools import wraps
 
 # Módulos para el envío SMTP nativo con soporte UTF-8 e imágenes
 import smtplib
@@ -60,14 +61,19 @@ def inicializar_base_datos():
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             nombre TEXT NOT NULL,
             relacion TEXT NOT NULL,
-            correo TEXT NOT NULL DEFAULT ''
+            correo TEXT NOT NULL DEFAULT '',
+            id_usuario INTEGER NOT NULL DEFAULT 0,
+            FOREIGN KEY (id_usuario) REFERENCES usuarios(id) ON DELETE CASCADE
         )''')
 
-    # Validación para asegurar la columna correo en la tabla familiares
+    # Validación para asegurar las columnas correo e id_usuario en la tabla familiares
     cursor.execute("PRAGMA table_info(familiares)")
     columnas = [fila[1] for fila in cursor.fetchall()]
     if 'correo' not in columnas:
         cursor.execute('ALTER TABLE familiares ADD COLUMN correo TEXT NOT NULL DEFAULT ""')
+        columnas.append('correo')
+    if 'id_usuario' not in columnas:
+        cursor.execute('ALTER TABLE familiares ADD COLUMN id_usuario INTEGER NOT NULL DEFAULT 0')
     
     # Tabla 3: Actividades asignadas
     cursor.execute('''
@@ -85,6 +91,26 @@ def inicializar_base_datos():
 def encriptar_contrasena(password):
     """Cifra la contraseña usando SHA256 por seguridad."""
     return hashlib.sha256(password.encode()).hexdigest()
+
+def obtener_usuario_actual():
+    usuario_id = session.get('usuario_id')
+    if usuario_id is None:
+        return None
+    conexion = obtener_conexion()
+    cursor = conexion.cursor()
+    cursor.execute('SELECT * FROM usuarios WHERE id = ?', (usuario_id,))
+    usuario = cursor.fetchone()
+    conexion.close()
+    return usuario
+
+def login_required(func):
+    @wraps(func)
+    def wrapper(*args, **kwargs):
+        if 'usuario_id' not in session:
+            flash('Debes iniciar sesión para acceder a esta página.', 'danger')
+            return redirect(url_for('vista_login'))
+        return func(*args, **kwargs)
+    return wrapper
 
 def parse_horario_proximo(horario_texto):
     """Intenta convertir el texto de horario en un datetime próximo."""
@@ -278,6 +304,8 @@ scheduler = BackgroundScheduler(daemon=True)
 
 @app.route('/')
 def vista_login():
+    if session.get('usuario_id'):
+        return redirect(url_for('vista_panel'))
     return render_template('login.html')
 
 @app.route('/login', methods=['POST'])
@@ -298,8 +326,18 @@ def procesar_login():
     conexion.close()
     
     if cuenta:
+        session.clear()
+        session['usuario_id'] = cuenta['id']
+        session['usuario_nombre'] = cuenta['nombre_usuario']
         return redirect(url_for('vista_panel', seccion='dashboard'))
-    
+
+    flash('Usuario o contraseña incorrectos.', 'danger')
+    return redirect(url_for('vista_login'))
+
+@app.route('/logout')
+def logout():
+    session.clear()
+    flash('Sesión cerrada correctamente.', 'success')
     return redirect(url_for('vista_login'))
 
 @app.route('/registro', methods=['GET', 'POST'])
@@ -327,20 +365,23 @@ def vista_registro():
     return render_template('registro.html')
 
 @app.route('/panel')
+@login_required
 def vista_panel():
     seccion = request.args.get('seccion', 'dashboard')
+    usuario_id = session['usuario_id']
     
     conexion = obtener_conexion()
     cursor = conexion.cursor()
     
-    cursor.execute('SELECT * FROM familiares')
+    cursor.execute('SELECT * FROM familiares WHERE id_usuario = ?', (usuario_id,))
     lista_familiares = [dict(fila) for fila in cursor.fetchall()]
 
     cursor.execute('''
         SELECT a.id, a.descripcion, a.horario, f.id AS familiar_id, f.nombre, f.relacion 
         FROM actividades a
         JOIN familiares f ON a.id_familiar = f.id
-    ''')
+        WHERE f.id_usuario = ?
+    ''', (usuario_id,))
     lista_actividades = [dict(fila) for fila in cursor.fetchall()]
     conexion.close()
     
@@ -371,15 +412,17 @@ def vista_panel():
                            actividades_fechas=actividades_fechas)
 
 @app.route('/guardar_familiar', methods=['POST'])
+@login_required
 def guardar_familiar():
     nombre = request.form.get('nombre', '').strip()
     relacion = request.form.get('relacion', '').strip()
     correo = request.form.get('correo', '').strip()
+    usuario_id = session['usuario_id']
     
     if nombre and relacion and correo:
         conexion = obtener_conexion()
         cursor = conexion.cursor()
-        cursor.execute('INSERT INTO familiares (nombre, relacion, correo) VALUES (?, ?, ?)', (nombre, relacion, correo))
+        cursor.execute('INSERT INTO familiares (nombre, relacion, correo, id_usuario) VALUES (?, ?, ?, ?)', (nombre, relacion, correo, usuario_id))
         conexion.commit()
         conexion.close()
         flash('Familiar registrado correctamente.', 'success')
@@ -390,17 +433,25 @@ def guardar_familiar():
     return redirect(url_for('vista_panel', seccion='consultar'))
 
 @app.route('/guardar_actividad', methods=['POST'])
+@login_required
 def guardar_actividad():
     familiar_id = request.form.get('familiar_idx')
     descripcion = request.form.get('actividad', '').strip()
     tiempo = request.form.get('tiempo', '').strip()
     hora = request.form.get('hora', '').strip()
+    usuario_id = session['usuario_id']
 
     if familiar_id and descripcion and (tiempo or hora):
         horario_texto = f"{tiempo} | {hora}".strip(" |")
-
         conexion = obtener_conexion()
         cursor = conexion.cursor()
+        cursor.execute('SELECT id FROM familiares WHERE id = ? AND id_usuario = ?', (int(familiar_id), usuario_id))
+        familiar = cursor.fetchone()
+        if not familiar:
+            conexion.close()
+            flash('El familiar seleccionado no es válido.', 'danger')
+            return redirect(url_for('vista_panel', seccion='registrar_actividad'))
+
         cursor.execute('''
             INSERT INTO actividades (id_familiar, descripcion, horario) 
             VALUES (?, ?, ?)
@@ -415,20 +466,27 @@ def guardar_actividad():
     return redirect(url_for('vista_panel', seccion='consultar'))
 
 @app.route('/eliminar_actividad/<int:actividad_id>', methods=['POST'])
+@login_required
 def eliminar_actividad(actividad_id):
+    usuario_id = session['usuario_id']
     conexion = obtener_conexion()
     cursor = conexion.cursor()
-    cursor.execute('DELETE FROM actividades WHERE id = ?', (actividad_id,))
+    cursor.execute('''
+        DELETE FROM actividades 
+        WHERE id = ? AND id_familiar IN (SELECT id FROM familiares WHERE id_usuario = ?)
+    ''', (actividad_id, usuario_id))
     conexion.commit()
     conexion.close()
     flash('Actividad eliminada correctamente.', 'success')
     return redirect(url_for('vista_panel', seccion='consultar'))
 
 @app.route('/eliminar_familiar/<int:familiar_id>', methods=['POST'])
+@login_required
 def eliminar_familiar(familiar_id):
+    usuario_id = session['usuario_id']
     conexion = obtener_conexion()
     cursor = conexion.cursor()
-    cursor.execute('DELETE FROM familiares WHERE id = ?', (familiar_id,))
+    cursor.execute('DELETE FROM familiares WHERE id = ? AND id_usuario = ?', (familiar_id, usuario_id))
     conexion.commit()
     conexion.close()
     flash('Familiar eliminado correctamente.', 'success')
