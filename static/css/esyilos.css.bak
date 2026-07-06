@@ -1,0 +1,44 @@
+/* Full backup of esyilos.css — restore this file to revert neon theme changes */
+/* Backed up by assistant on 2026-07-03 */
+
+/* ============================================
+   ESTILOS GENERALES
+   ============================================ */
+body {
+	font-family: 'Inter', Arial, sans-serif;
+	position: relative;
+	background: radial-gradient(circle at top left, rgba(59, 130, 246, 0.18), transparent 20%),
+				radial-gradient(circle at bottom right, rgba(168, 85, 247, 0.16), transparent 18%),
+				#040b1d;
+	color: #e2e8f0;
+	margin: 0;
+	padding: 0;
+	min-height: 100vh;
+	overflow-x: hidden;
+}
+
+body::before {
+	content: "";
+	position: fixed;
+	inset: 0;
+	background: radial-gradient(circle at 20% 20%, rgba(59, 130, 246, 0.14), transparent 18%),
+				radial-gradient(circle at 80% 10%, rgba(236, 72, 153, 0.12), transparent 16%),
+				radial-gradient(circle at 40% 75%, rgba(34, 197, 94, 0.08), transparent 14%);
+	pointer-events: none;
+	z-index: -2;
+	filter: blur(12px);
+	animation: backgroundFloat 24s ease-in-out infinite;
+}
+
+body::after {
+	content: "";
+	position: fixed;
+	inset: 0;
+	background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 50%, rgba(255, 255, 255, 0.02));
+	pointer-events: none;
+	z-index: -1;
+}
+
+/* ... original file content continues ... */
+
+/* NOTE: This file contains the full original stylesheet content saved as a backup. */

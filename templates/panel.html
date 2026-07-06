@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Panel Administrador</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/esyilos.css') }}">
+</head>
+<body>
+
+    <div class="contenedor-panel">
+        <!-- Menú de Navegación Lateral Derecho al Dibujo -->
+        <div class="menu-lateral">
+            <h3>Salud Manager</h3>
+            <a href="/panel?seccion=dashboard" class="{{ 'activo' if seccion == 'dashboard' else '' }}">Panel Principal</a>
+            <a href="/panel?seccion=registrar_familiar" class="{{ 'activo' if seccion == 'registrar_familiar' else '' }}">Registro Familiar</a>
+            <a href="/panel?seccion=registrar_actividad" class="{{ 'activo' if seccion == 'registrar_actividad' else '' }}">Registrar</a>
+            <a href="/panel?seccion=consultar" class="{{ 'activo' if seccion == 'consultar' else '' }}">Consultar</a>
+            <a href="/" class="cerrar-sesion">Cerrar Sesión</a>
+        </div>
+
+        <!-- Caja de Trabajo Principal -->
+        <div class="area-principal">
+            <div class="recuadro-administrador">
+                <div class="titulo-recuadro">
+                    <img src="{{ url_for('static', filename='img/logo_image.png') }}" alt="Logo Salud Manager" class="logo-panel logo-panel--main">
+                    <div class="titulo-panel-header">
+                        <div class="titulo-principal">Salud Manager</div>
+                        <div class="subtitulo-panel">Panel administrador</div>
+                    </div>
+                </div>
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        <div class="mensajes-panel">
+                            <div class="mensajes-panel__header">
+                                <img src="{{ url_for('static', filename='img/logo_image.png') }}" alt="Logo Salud Manager" class="mensaje-logo">
+                                <div class="mensajes-panel__title">Mensajes del sistema</div>
+                            </div>
+                            {% for category, message in messages %}
+                                <div class="mensaje mensaje-{{ category }}">
+                                    <span>{{ message }}</span>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+
+                {% if seccion == 'dashboard' %}
+                    <div class="dashboard-intro">
+                        <div>
+                            <h2>Panel de administrador</h2>
+                            <p>Resumen rápido de familiares, actividades y recordatorios.</p>
+                        </div>
+                    </div>
+                    <div class="dashboard-cards">
+                        <div class="dashboard-card card-blue">
+                            <span>Total familiares</span>
+                            <h3>{{ familiares|length }}</h3>
+                            <small>Visión general de tus contactos registrados.</small>
+                        </div>
+                        <div class="dashboard-card card-purple">
+                            <span>Total actividades</span>
+                            <h3>{{ actividades|length }}</h3>
+                            <small>Actividades planificadas en el sistema.</small>
+                        </div>
+                        <div class="dashboard-card card-green">
+                            <span>Actividades hoy</span>
+                            <h3>{{ actividades|selectattr('horario')|list|length }}</h3>
+                            <small>Actividades con hora asignada.</small>
+                        </div>
+                        <div class="dashboard-card card-gold">
+                            <span>Recordatorios</span>
+                            <h3>{{ actividades|length }}</h3>
+                            <small>Pendientes por revisar.</small>
+                        </div>
+                    </div>
+                    <div class="dashboard-grid">
+                        <div class="widget widget-large">
+                            <div class="widget-title">Próximas actividades</div>
+                            <div class="widget-list">
+                                {% for a in actividades_proximas %}
+                                    <div class="widget-item">
+                                        <div>
+                                            <strong>{{ a.descripcion }}</strong>
+                                            <p>{{ a.familiar }}</p>
+                                        </div>
+                                        <span>{{ a.horario }}</span>
+                                    </div>
+                                {% else %}
+                                    <p class="widget-empty">No hay actividades próximas. Registra una actividad con fecha u horario claros.</p>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <div class="widget widget-small">
+                            <div class="widget-title">Calendario</div>
+                            <div id="calendar-widget" class="calendar-widget">
+                                <div class="calendar-header">
+                                    <button id="prevMonth" class="cal-nav" aria-label="Mes anterior">‹</button>
+                                    <div class="calendar-title" id="calendarTitle">Mes Año</div>
+                                    <button id="nextMonth" class="cal-nav" aria-label="Mes siguiente">›</button>
+                                </div>
+                                <div class="calendar-grid calendar-weekdays">
+                                    <div>Lun</div><div>Mar</div><div>Mié</div><div>Jue</div><div>Vie</div><div>Sáb</div><div>Dom</div>
+                                </div>
+                                <div class="calendar-grid calendar-days" id="calendarDays"></div>
+                                <div class="calendar-clock" id="calendarClock" aria-live="polite"></div>
+                                <div id="calendarEvents" class="calendar-events" aria-live="polite"></div>
+                            </div>
+                        </div>
+                    </div>
+                {% elif seccion == 'registrar_familiar' %}
+                    <h3>Registrar Familiar</h3>
+                    <form method="POST" action="/guardar_familiar">
+                        <div class="grupo-formulario">
+                            <label>Nombre Completo:</label>
+                            <input type="text" name="nombre" placeholder="Nombre del familiar" required>
+                        </div>
+                        <div class="grupo-formulario">
+                            <label>Parentesco:</label>
+                            <input type="text" name="relacion" placeholder="Ej. Madre, Tío" required>
+                        </div>
+                        <div class="grupo-formulario">
+                            <label>Correo Electrónico:</label>
+                            <input type="email" name="correo" placeholder="correo@ejemplo.com" required>
+                        </div>
+                        <button type="submit" class="btn-guardar">Registrar</button>
+                    </form>
+
+                <!-- SUBMODULO 2.2: ASIGNAR ACTIVIDAD -->
+                {% elif seccion == 'registrar_actividad' %}
+                    <h3>Registrar Actividad y Asignarla al Familiar</h3>
+                    <form method="POST" action="/guardar_actividad">
+                        <div class="grupo-formulario">
+                            <label>Familiar Responsable:</label>
+                            <select name="familiar_idx" required>
+                                <option value="">-- Escoge un familiar registrado --</option>
+                                {% for f in familiares %}
+                                <!-- Ahora usamos f.id en lugar de la posición del bucle -->
+                                <option value="{{ f.id }}">{{ f.nombre }} ({{ f.relacion }})</option>
+                                {% endfor %}
+                            </select>
+
+                        </div>
+                        <div class="grupo-formulario">
+                            <label>Descripción de Actividad:</label>
+                            <input type="text" name="actividad" placeholder="Ej. Comprar medicamentos" required>
+                        </div>
+                        <div class="grupo-formulario">
+                            <label>¿Por cuántos días se va a llevar a cabo esta actividad?</label>
+                            <input type="text" name="tiempo" placeholder="Ej. 3 días, 1 semana o 10 días" required>
+                        </div>
+                        <div class="grupo-formulario">
+                            <label>Hora:</label>
+                            <input type="time" name="hora" required>
+                        </div>
+                        <button type="submit" class="btn-guardar">Asignar Tarea</button>
+                    </form>
+
+                <!-- CONSULTAS -->
+                {% elif seccion == 'consultar' %}
+                    <h3>Consultar Base de Datos</h3>
+                    
+                    <h4>Lista de Familiares</h4>
+                    <div class="grupo-formulario">
+                        <label for="familiares-consulta">Selecciona un familiar:</label>
+                        <select id="familiares-consulta" class="select-consulta">
+                            <option value="" selected>-- Selecciona un familiar --</option>
+                            {% for f in familiares %}
+                                <option value="{{ f.id }}">{{ f.nombre }} ({{ f.relacion }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="grupo-formulario">
+                        <label>Familiares registrados</label>
+                        <table class="tabla-datos" id="tabla-familiares">
+                            <thead><tr><th>Nombre</th><th>Relación</th><th>Correo</th><th>Acciones</th></tr></thead>
+                            <tbody>
+                                {% for f in familiares %}
+                                <tr>
+                                    <td>{{ f.nombre }}</td>
+                                    <td>{{ f.relacion }}</td>
+                                    <td>{{ f.correo }}</td>
+                                    <td>
+                                        <div class="action-menu">
+                                            <button type="button" class="action-menu__trigger" aria-haspopup="true" aria-expanded="false">⋮</button>
+                                            <div class="action-menu__list" role="menu">
+                                                <button type="button" class="action-menu__item show-delete-modal" data-action="{{ url_for('eliminar_familiar', familiar_id=f.id) }}" data-label="Eliminar familiar" data-name="{{ f.nombre }}">Eliminar</button>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr><td colspan="4">No hay familiares registrados.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <h4>Actividades del Sistema</h4>
+                    <div id="instruccion-seleccion" class="mensaje mensaje-info">Selecciona un familiar para ver sus actividades.</div>
+                    <div id="sin-actividades" class="mensaje mensaje-info" style="display:none;">No hay actividades registradas para este familiar.</div>
+                    <table class="tabla-datos" id="tabla-actividades" style="display:none;">
+                        <thead>
+                            <tr><th>Familiar</th><th>Actividad</th><th>Horario</th><th>Acciones</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for a in actividades %}
+                                <tr data-familiar-id="{{ a.familiar_id }}"><td>{{ a.familiar }}</td><td>{{ a.descripcion }}</td><td>{{ a.horario }}</td>
+                                    <td>
+                                        <div class="action-menu">
+                                            <button type="button" class="action-menu__trigger" aria-haspopup="true" aria-expanded="false">⋮</button>
+                                            <div class="action-menu__list" role="menu">
+                                                <button type="button" class="action-menu__item show-delete-modal" data-action="{{ url_for('eliminar_actividad', actividad_id=a.id) }}" data-label="Eliminar actividad" data-name="{{ a.descripcion }}">Eliminar</button>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% else %}
+                                <tr><td colspan="4">Sin tareas asignadas.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete confirmation modal -->
+    <div id="deleteModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="modal-card" role="document">
+            <div class="modal-body">
+                <p id="deleteModalText">¿Eliminar?</p>
+            </div>
+            <div class="modal-actions">
+                <button id="deleteCancelBtn" type="button" class="btn-cancel">Cancelar</button>
+                <button id="deleteConfirmBtn" type="button" class="btn-danger">Eliminar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const selectConsulta = document.getElementById('familiares-consulta');
+        const filasActividades = document.querySelectorAll('#tabla-actividades tbody tr');
+        const sinActividades = document.getElementById('sin-actividades');
+        const instruccionSeleccion = document.getElementById('instruccion-seleccion');
+        const tablaActividades = document.getElementById('tabla-actividades');
+
+        function actualizarTabla() {
+            const seleccionado = selectConsulta.value;
+            let visible = 0;
+
+            filasActividades.forEach(function(fila) {
+                const idFila = fila.dataset.familiarId;
+                if (seleccionado && idFila === seleccionado) {
+                    fila.style.display = '';
+                    visible += 1;
+                } else {
+                    fila.style.display = 'none';
+                }
+            });
+
+            if (!seleccionado) {
+                tablaActividades.style.display = 'none';
+                instruccionSeleccion.style.display = 'block';
+                sinActividades.style.display = 'none';
+            } else {
+                tablaActividades.style.display = visible ? '' : 'none';
+                instruccionSeleccion.style.display = 'none';
+                sinActividades.style.display = visible ? 'none' : 'block';
+            }
+        }
+
+        if (selectConsulta) {
+            selectConsulta.addEventListener('change', actualizarTabla);
+            actualizarTabla();
+        }
+    </script>
+        <script id="panel-data" type="application/json">{{ {'actividades_fechas': actividades_fechas, 'actividades': actividades}|tojson|safe }}</script>
+        <script src="{{ url_for('static', filename='js/panel-calendar.js') }}"></script>
+        <script src="{{ url_for('static', filename='js/action-menu.js') }}"></script>
+        <script src="{{ url_for('static', filename='js/delete-modal.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Salud Manager - Crear Cuenta</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/esyilos.css') }}">
+</head>
+<body>
+    <div class="fondo-auth">
+        <div class="contenedor-auth">
+            <div class="tarjeta-auth">
+                <div class="auth-header">
+                    <div class="auth-badge">Salud Manager</div>
+                    <h2>Crea tu cuenta</h2>
+                    <p class="auth-subtitulo">Regístrate para controlar la salud de tu familia y planificar actividades.</p>
+                </div>
+                <form method="POST" action="/registro" class="auth-form">
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                            <div class="mensajes-auth">
+                                {% for category, message in messages %}
+                                    <div class="mensaje mensaje-{{ category }}">{{ message }}</div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    {% endwith %}
+                    <input type="text" name="usuario" placeholder="Nombre de usuario" required>
+                    <input type="email" name="correo" placeholder="Correo electrónico" required>
+                    <input type="password" name="contrasena" placeholder="Contraseña" required>
+                    <button type="submit" class="btn-verde">Registrarme</button>
+                </form>
+                <div class="enlace-retorno">¿Ya tienes cuenta? <a href="/">Inicia sesión</a></div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

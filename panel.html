@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Panel Administrador</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/esyilos.css') }}">
+</head>
+<body>
+
+    <div class="contenedor-panel">
+        <!-- Menú de Navegación Lateral Derecho al Dibujo -->
+        <div class="menu-lateral">
+            <h3>Salud Manager</h3>
+            <a href="/panel?seccion=registrar_familiar" class="{{ 'activo' if seccion == 'registrar_familiar' else '' }}">Registro Familiar</a>
+            <a href="/panel?seccion=registrar_actividad" class="{{ 'activo' if seccion == 'registrar_actividad' else '' }}">Registrar</a>
+            <a href="/panel?seccion=consultar" class="{{ 'activo' if seccion == 'consultar' else '' }}">Consultar</a>
+            <a href="/" class="cerrar-sesion">Cerrar Sesión</a>
+        </div>
+
+        <!-- Caja de Trabajo Principal -->
+        <div class="area-principal">
+            <div class="recuadro-administrador">
+                <div class="titulo-recuadro">
+                    <div class="titulo-panel-header">
+                        <div class="titulo-principal">Salud Manager</div>
+                        <div class="subtitulo-panel">Panel administrador</div>
+                    </div>
+                </div>
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        <div class="mensajes-panel">
+                            {% for category, message in messages %}
+                                <div class="mensaje mensaje-{{ category }}">{{ message }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+
+                <!-- SUBMODULO 2.1: REGISTRAR FAMILIAR -->
+                {% if seccion == 'registrar_familiar' %}
+                    <h3>2.1 Registrar Familiar</h3>
+                    <form method="POST" action="/guardar_familiar">
+                        <div class="grupo-formulario">
+                            <label>Nombre Completo:</label>
+                            <input type="text" name="nombre" placeholder="Nombre del familiar" required>
+                        </div>
+                        <div class="grupo-formulario">
+                            <label>Parentesco:</label>
+                            <input type="text" name="relacion" placeholder="Ej. Madre, Tío" required>
+                        </div>
+                        <div class="grupo-formulario">
+                            <label>Correo Electrónico:</label>
+                            <input type="email" name="correo" placeholder="correo@ejemplo.com" required>
+                        </div>
+                        <button type="submit" class="btn-guardar">Registrar</button>
+                    </form>
+
+                <!-- SUBMODULO 2.2: ASIGNAR ACTIVIDAD -->
+                {% elif seccion == 'registrar_actividad' %}
+                    <h3>2.2 Registrar Actividad y Asignarla al Familiar</h3>
+                    <form method="POST" action="/guardar_actividad">
+                        <div class="grupo-formulario">
+                            <label>Familiar Responsable:</label>
+                            <select name="familiar_idx" required>
+                                <option value="">-- Escoge un familiar registrado --</option>
+                                {% for f in familiares %}
+                                <!-- Ahora usamos f.id en lugar de la posición del bucle -->
+                                <option value="{{ f.id }}">{{ f.nombre }} ({{ f.relacion }})</option>
+                                {% endfor %}
+                            </select>
+
+                        </div>
+                        <div class="grupo-formulario">
+                            <label>Descripción de Actividad:</label>
+                            <input type="text" name="actividad" placeholder="Ej. Comprar medicamentos" required>
+                        </div>
+                        <div class="grupo-formulario">
+                            <label>Frecuencia u Horario:</label>
+                            <input type="text" name="horario" placeholder="Ej. 08:00 AM" required>
+                        </div>
+                        <button type="submit" class="btn-guardar">Asignar Tarea</button>
+                    </form>
+
+                <!-- CONSULTAS -->
+                {% elif seccion == 'consultar' %}
+                    <h3>Consultar Base de Datos</h3>
+                    
+                    <h4>Lista de Familiares</h4>
+                    <div class="grupo-formulario">
+                        <label for="familiares-consulta">Selecciona un familiar:</label>
+                        <select id="familiares-consulta" class="select-consulta">
+                            <option value="" selected>-- Selecciona un familiar --</option>
+                            {% for f in familiares %}
+                                <option value="{{ f.id }}">{{ f.nombre }} ({{ f.relacion }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <h4>Actividades del Sistema</h4>
+                    <div id="instruccion-seleccion" class="mensaje mensaje-info">Selecciona un familiar para ver sus actividades.</div>
+                    <div id="sin-actividades" class="mensaje mensaje-info" style="display:none;">No hay actividades registradas para este familiar.</div>
+                    <table class="tabla-datos" id="tabla-actividades" style="display:none;">
+                        <thead>
+                            <tr><th>Familiar</th><th>Actividad</th><th>Horario</th><th>Acción</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for a in actividades %}
+                                <tr data-familiar-id="{{ a.familiar_id }}">
+                                    <td>{{ a.familiar }}</td>
+                                    <td>{{ a.descripcion }}</td>
+                                    <td>{{ a.horario }}</td>
+                                    <td>
+                                        <form method="POST" action="{{ url_for('eliminar_actividad', actividad_id=a.id) }}">
+                                            <button type="submit" class="btn-eliminar">Eliminar</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% else %}
+                                <tr><td colspan="4">Sin tareas asignadas.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const selectConsulta = document.getElementById('familiares-consulta');
+        const filasActividades = document.querySelectorAll('#tabla-actividades tbody tr');
+        const sinActividades = document.getElementById('sin-actividades');
+        const instruccionSeleccion = document.getElementById('instruccion-seleccion');
+        const tablaActividades = document.getElementById('tabla-actividades');
+
+        function actualizarTabla() {
+            const seleccionado = selectConsulta.value;
+            let visible = 0;
+
+            filasActividades.forEach(function(fila) {
+                const idFila = fila.dataset.familiarId;
+                if (seleccionado && idFila === seleccionado) {
+                    fila.style.display = '';
+                    visible += 1;
+                } else {
+                    fila.style.display = 'none';
+                }
+            });
+
+            if (!seleccionado) {
+                tablaActividades.style.display = 'none';
+                instruccionSeleccion.style.display = 'block';
+                sinActividades.style.display = 'none';
+            } else {
+                tablaActividades.style.display = visible ? '' : 'none';
+                instruccionSeleccion.style.display = 'none';
+                sinActividades.style.display = visible ? 'none' : 'block';
+            }
+        }
+
+        if (selectConsulta) {
+            selectConsulta.addEventListener('change', actualizarTabla);
+            actualizarTabla();
+        }
+    </script>
+</body>
+</html>
