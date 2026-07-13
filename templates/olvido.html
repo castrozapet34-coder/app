@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Salud Manager - Restablecer contraseña</title>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/logo.png') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/esyilos.css') }}">
+</head>
+<body>
+    <div class="fondo-auth">
+        <div class="contenedor-auth">
+            <div class="tarjeta-auth">
+                <div class="auth-header">
+                    <div class="auth-badge">Salud Manager</div>
+                    <h2>¿Olvidaste tu contraseña?</h2>
+                    <p class="auth-subtitulo">Ingresa tu correo y te enviaremos un enlace para crear una nueva contraseña.</p>
+                </div>
+                <form method="POST" action="/olvido" class="auth-form">
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                            <div class="mensajes-auth">
+                                {% for category, message in messages %}
+                                    <div class="mensaje mensaje-{{ category }}">{{ message }}</div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    {% endwith %}
+                    <input type="email" name="correo" placeholder="Correo electrónico" required>
+                    <button type="submit" class="btn-verde">Enviar enlace</button>
+                </form>
+                <div class="enlace-retorno"><a href="/">Volver al inicio de sesión</a></div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

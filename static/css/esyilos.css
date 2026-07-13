@@ -935,7 +935,7 @@ button, input, select {
 .action-menu__list {
     position: absolute;
     right: 0;
-    top: 110%;
+    bottom: 110%;
     min-width: 160px;
     border-radius: 16px;
     background: rgba(10, 15, 33, 0.96);
@@ -943,7 +943,7 @@ button, input, select {
     box-shadow: 0 18px 40px rgba(0,0,0,0.28);
     opacity: 0;
     visibility: hidden;
-    transform: translateY(-6px);
+    transform: translateY(6px);
     transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
     z-index: 10;
 }

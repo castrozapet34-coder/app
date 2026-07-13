@@ -2,7 +2,8 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Panel Administrador</title>
+    <title>Salud Manager</title>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/logo.png') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/esyilos.css') }}">
 </head>
 <body>
@@ -13,8 +14,8 @@
             <h3>Salud Manager</h3>
             <a href="/panel?seccion=dashboard" class="{{ 'activo' if seccion == 'dashboard' else '' }}">Panel Principal</a>
             <a href="/panel?seccion=registrar_familiar" class="{{ 'activo' if seccion == 'registrar_familiar' else '' }}">Registro Familiar</a>
-            <a href="/panel?seccion=registrar_actividad" class="{{ 'activo' if seccion == 'registrar_actividad' else '' }}">Registrar</a>
-            <a href="/panel?seccion=consultar" class="{{ 'activo' if seccion == 'consultar' else '' }}">Consultar</a>
+            <a href="/panel?seccion=registrar_actividad" class="{{ 'activo' if seccion == 'registrar_actividad' else '' }}">Registrar actividad</a>
+            <a href="/panel?seccion=consultar" class="{{ 'activo' if seccion == 'consultar' else '' }}">Consulta general</a>
             <a href="/logout" class="cerrar-sesion">Cerrar Sesión</a>
         </div>
 
@@ -146,11 +147,11 @@
                             <input type="text" name="actividad" placeholder="Ej. Comprar medicamentos" required>
                         </div>
                         <div class="grupo-formulario">
-                            <label>¿Por cuántos días se va a llevar a cabo esta actividad?</label>
-                            <input type="text" name="tiempo" placeholder="Ej. 3 días, 1 semana o 10 días" required>
+                            <label>Duración en días:</label>
+                            <input type="number" name="duracion" min="1" placeholder="Ej. 3" required>
                         </div>
                         <div class="grupo-formulario">
-                            <label>Hora:</label>
+                            <label>Hora programada:</label>
                             <input type="time" name="hora" required>
                         </div>
                         <button type="submit" class="btn-guardar">Asignar Tarea</button>
@@ -202,7 +203,7 @@
                     <div id="sin-actividades" class="mensaje mensaje-info" style="display:none;">No hay actividades registradas para este familiar.</div>
                     <table class="tabla-datos" id="tabla-actividades" style="display:none;">
                         <thead>
-                            <tr><th>Familiar</th><th>Actividad</th><th>Horario</th><th>Acciones</th></tr>
+                            <tr><th>Familiar</th><th>Actividad</th><th>Duración</th><th>Acciones</th></tr>
                         </thead>
                         <tbody>
                             {% for a in actividades %}
@@ -275,6 +276,7 @@
             selectConsulta.addEventListener('change', actualizarTabla);
             actualizarTabla();
         }
+
     </script>
         <script id="panel-data" type="application/json">{{ {'actividades_fechas': actividades_fechas, 'actividades': actividades}|tojson|safe }}</script>
         <script src="{{ url_for('static', filename='js/panel-calendar.js') }}"></script>

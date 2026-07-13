@@ -35,13 +35,20 @@
             calendarDays.appendChild(empty);
         }
 
+        function toLocalIso(date){
+            const y = date.getFullYear();
+            const m = String(date.getMonth()+1).padStart(2,'0');
+            const d2 = String(date.getDate()).padStart(2,'0');
+            return `${y}-${m}-${d2}`;
+        }
+
         for(let d=1; d<=daysInMonth; d++){
             const cell = document.createElement('button');
             cell.className = 'calendar-day';
             cell.type = 'button';
             cell.textContent = d;
             const cellDate = new Date(year, month, d);
-            const iso = cellDate.toISOString().slice(0,10);
+            const iso = toLocalIso(cellDate);
             if (actividadesFechas.indexOf(iso) !== -1) {
                 cell.classList.add('has-activity');
             }
@@ -69,6 +76,12 @@
             });
 
             calendarDays.appendChild(cell);
+        }
+
+        const todayCell = calendarDays.querySelector('.calendar-day.today');
+        if (todayCell){
+            todayCell.classList.add('selected');
+            todayCell.click();
         }
     }
 
