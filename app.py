@@ -53,7 +53,7 @@ if not scheduler.running:
 
 # ============================================
 
-SENDGRID_API_KEY = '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'
+SENDGRID_API_KEY = ""
 
 CORREO_REMITENTE = 'victoryaconamg@gmail.com'
 
